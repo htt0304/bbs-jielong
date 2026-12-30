@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>天涯社区 · 天涯杂谈 · 千禧年BBS接龙</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{
+    font-family:"微软雅黑","Microsoft YaHei","PingFang SC","Hiragino Sans GB",sans-serif;
+    background:radial-gradient(1300px 760px at 50% 4%,#1d4a6d 0%,#0c2233 52%,#050f18 100%);
+    color:#12263a;overflow:hidden;font-size:16px;
+  }
+  /* ===== 桌面与任务栏 ===== */
+  .desktop{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+    padding:clamp(8px,1.1vw,20px) clamp(8px,1.1vw,20px) clamp(52px,6vh,68px);}
+  .window{width:100%;height:100%;max-width:1560px;display:flex;flex-direction:column;
+    background:#c0c0c0;border:2px solid #0a0a0a;
+    box-shadow:0 26px 70px rgba(0,0,0,.62),inset 0 1px 0 #fff;}
+  .titlebar{flex:none;display:flex;align-items:center;gap:8px;padding:3px 4px 3px 7px;
+    height:clamp(32px,3.9vh,42px);
+    background:linear-gradient(90deg,#000080 0%,#0a4f9c 55%,#1084d0 100%);color:#fff;}
+  .titlebar .ico{width:18px;height:18px;flex:none;background:linear-gradient(135deg,#7cc8ff,#0a4f9c);border:1px solid #04203d}
+  .titlebar .t{font-size:clamp(12px,.95vw,15px);font-weight:700;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .titlebar .grow{flex:1}
+  .tbtn{width:24px;height:19px;background:#c0c0c0;border:1px solid #000;
+    box-shadow:inset 1px 1px 0 #fff,inset -1px -1px 0 #808080;display:grid;place-items:center;
+    font-size:11px;color:#000;cursor:pointer;line-height:1;flex:none;font-weight:700}
+  .tbtn:active{box-shadow:inset 1px 1px 0 #808080,inset -1px -1px 0 #fff}
+  .menubar{flex:none;display:flex;gap:clamp(10px,1vw,18px);align-items:center;
+    padding:2px clamp(6px,.8vw,10px);background:#c0c0c0;border-bottom:1px solid #9a9a9a;
+    font-size:clamp(11px,.78vw,13px);color:#000;letter-spacing:.5px}
+  .menubar span{opacity:.92}
+  .addr{flex:none;display:flex;align-items:center;gap:6px;padding:3px clamp(6px,.8vw,10px);
+    background:#c0c0c0;border-bottom:1px solid #808080;font-size:clamp(11px,.78vw,13px)}
+  .addr .label{color:#333}
+  .addr .field{flex:1;min-width:0;background:#fff;border:1px solid #6f6f6f;
+    padding:2px 7px;font-family:"宋体",SimSun,serif;font-size:clamp(12px,.9vw,14px);
+    color:#002f6c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .addr .go{width:22px;height:20px;background:#c0c0c0;border:1px solid #000;
+    box-shadow:inset 1px 1px 0 #fff,inset -1px -1px 0 #808080;display:grid;place-items:center;font-size:11px}
+
+  /* ===== 主体 ===== */
+  .layout{--railw:clamp(200px,16.5vw,268px);
+    position:relative;flex:1 1 auto;min-height:0;overflow:hidden;background:#fbfaf6}
+  .main{position:absolute;left:0;top:0;right:var(--railw);bottom:0;
+    overflow-y:auto;overflow-x:hidden;padding:0 0 24px}
+  .rail{position:absolute;right:0;top:0;bottom:0;width:var(--railw);
+    background:#eef3f8;border-left:1px solid #cdd9e4;padding:clamp(10px,1vw,16px);
+    display:flex;flex-direction:column;gap:clamp(6px,.6vw,9px);overflow:auto}
+
+  .crumb{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+    padding:6px clamp(12px,1.3vw,20px);background:linear-gradient(#f3f7fb,#e6eef7);
+    border-bottom:1px solid #cfdbe8;font-size:clamp(11px,.8vw,14px);color:#48627a}
+  .crumb b{color:#0b4a8f;font-weight:600}
+
+  .thread-head{padding:clamp(12px,1.3vw,20px) clamp(12px,1.3vw,22px);
+    background:linear-gradient(180deg,#f7fbfe,#eaf3fb);border-bottom:1px solid #cfdbe8}
+  .thread-head h1{margin:0;font-family:"宋体",SimSun,serif;
+    font-size:clamp(19px,1.55vw,28px);line-height:1.5;color:#0b3b6b;font-weight:700;letter-spacing:.5px}
+  .thread-head .meta{margin-top:7px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;
+    font-size:clamp(11px,.85vw,14px);color:#5b7186}
+  .thread-head .meta .k{color:#0b4a8f;font-weight:600}
+  .stamp{display:inline-block;padding:1px 7px;border:1px solid #b8352f;color:#b8352f;
+    font-size:clamp(10px,.75vw,12px);letter-spacing:1px;transform:rotate(-1.5deg);opacity:.85;border-radius:2px}
+
+  .floors{background:#fff}
+  .floor{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(9px,1vw,14px);
+    padding:clamp(12px,1.2vw,18px) clamp(12px,1.3vw,22px);border-bottom:1px dashed #dcd6c6}
+  .avatar{width:clamp(40px,3.3vw,56px);height:clamp(40px,3.3vw,56px);flex:none;
+    border:1px solid #a9bccd;background:linear-gradient(160deg,#eef5fb,#ccdfef);
+    display:grid;place-items:center;font-family:"宋体",SimSun,serif;
+    font-size:clamp(15px,1.2vw,20px);color:#2b5d8c;font-weight:700}
+  .floor .head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-bottom:6px}
+  .floor .name{color:#0b4a8f;font-weight:700;font-size:clamp(12px,.92vw,15px)}
+  .floor .badge{font-size:clamp(10px,.72vw,12px);background:#e8a33d;color:#3d2800;padding:1px 6px;border-radius:2px;font-weight:700}
+  .floor .floornum{font-size:clamp(10px,.72vw,12px);color:#8a7f66;border:1px solid #d9d2bf;padding:0 5px;border-radius:2px}
+  .floor .time{margin-left:auto;font-size:clamp(10px,.72vw,12px);color:#9aa7b4}
+  .floor .text{font-family:"宋体",SimSun,serif;font-size:clamp(16px,1.22vw,22px);
+    line-height:2;color:#1b1b19;white-space:pre-wrap;word-break:break-word}
+  .floor.water{padding-top:9px;padding-bottom:9px;background:#faf8f1}
+  .floor.water .avatar{width:clamp(28px,2.2vw,36px);height:clamp(28px,2.2vw,36px);font-size:clamp(11px,.85vw,14px)}
+  .floor.water .text{font-size:clamp(13px,1vw,17px);line-height:1.75;color:#5e6b57}
+  .floor.water .name{font-weight:600;font-size:clamp(11px,.85vw,14px);color:#6b7a63}
+
+  .empty{padding:clamp(30px,5vh,64px) 22px;text-align:center;color:#93a3b3;
+    font-family:"宋体",SimSun,serif;font-size:clamp(15px,1.15vw,20px);line-height:2}
+  .empty .big{font-family:"微软雅黑",sans-serif;font-weight:700;color:#7d90a3;
+    font-size:clamp(17px,1.3vw,23px);display:block;margin-bottom:6px;letter-spacing:1px}
+
+  /* ===== 右侧数据栏 ===== */
+  .card{border:1px solid #c5d3e0;background:#fff}
+  .card h3{margin:0;padding:4px 8px;background:#0b4a8f;color:#fff;
+    font-size:clamp(10px,.72vw,12px);font-weight:600;letter-spacing:2px}
+  .card .body{padding:6px 8px 7px}
+  .kv{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:2px 0}
+  .kv+.kv{border-top:1px dotted #dbe4ed}
+  .kv .k{font-size:clamp(10px,.78vw,12px);color:#5b7186}
+  .kv .v{font-size:clamp(15px,1.2vw,19px);font-weight:800;color:#0b3b6b;
+    font-variant-numeric:tabular-nums;letter-spacing:.2px}
+  .kv .v.amber{color:#b57815}
+  .railnote{font-size:clamp(10px,.72vw,11px);color:#7d8d9c;line-height:1.55}
+  .railrow{display:flex;gap:6px}
+  .railbtn{width:100%;padding:7px 8px;background:#e8a33d;color:#2f1f00;border:1px solid #8a5c00;
+    box-shadow:inset 1px 1px 0 #ffe9bf,inset -1px -1px 0 #a5710f;
+    font-weight:700;font-size:clamp(11px,.85vw,14px);letter-spacing:1px;cursor:pointer}
+  .railbtn:active{box-shadow:inset 1px 1px 0 #a5710f,inset -1px -1px 0 #ffe9bf}
+  .railbtn.ghost{background:#c0c0c0;color:#000;border:1px solid #000;font-weight:600;
+    box-shadow:inset 1px 1px 0 #fff,inset -1px -1px 0 #808080}
+
+  /* ===== 输入区 ===== */
+  .dock{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(8px,.9vw,14px);
+    align-items:end;padding:clamp(8px,.9vw,14px) clamp(10px,1.1vw,16px);
+    background:linear-gradient(#eceadf,#dcd8ca);border-top:2px solid #fff;
+    box-shadow:0 -6px 18px rgba(20,40,60,.12)}
+  .dock .left{min-width:0;display:flex;flex-direction:column;gap:6px}
+  .dock .who{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:clamp(11px,.85vw,14px);color:#3d4b58}
+  .dock .who .role{font-weight:700;color:#fff;background:#0b4a8f;padding:2px 8px;border-radius:2px;font-size:clamp(11px,.82vw,13px)}
+  .dock .who .hint{color:#6b7a88}
+  .dock textarea{width:100%;height:clamp(54px,7.6vh,78px);resize:none;padding:8px 10px;
+    font-family:"宋体",SimSun,serif;font-size:clamp(15px,1.12vw,20px);line-height:1.7;color:#1b1b19;
+    background:#fffef8;border:2px inset #b9b5a5;outline:none}
+  .dock textarea:focus{background:#fff;border-color:#0b4a8f}
+  .dock textarea:disabled{background:#efeee6;color:#8b8b83}
+  .dock .right{display:flex;flex-direction:column;gap:6px;align-items:stretch;min-width:clamp(120px,11vw,168px)}
+  .btn{padding:8px 12px;background:#c0c0c0;border:1px solid #000;
+    box-shadow:inset 1px 1px 0 #fff,inset -1px -1px 0 #808080;
+    font-size:clamp(11px,.85vw,14px);font-weight:600;color:#000;cursor:pointer;white-space:nowrap}
+  .btn:active{box-shadow:inset 1px 1px 0 #808080,inset -1px -1px 0 #fff}
+  .btn.primary{background:linear-gradient(#f0b657,#e09a2e);border-color:#8a5c00;color:#2f1f00;font-weight:800;
+    box-shadow:inset 1px 1px 0 #ffe9bf,inset -1px -1px 0 #a5710f}
+  .dots{display:flex;align-items:center;gap:5px;font-size:clamp(10px,.72vw,12px);color:#6b7a88}
+  .dots i{width:9px;height:9px;border-radius:50%;background:#b9b4a4;display:inline-block}
+  .dots i.on{background:#0b4a8f}
+  .dots i.done{background:#e8a33d}
+
+  /* ===== 任务栏 ===== */
+  .taskbar{position:fixed;left:0;right:0;bottom:0;height:clamp(40px,4.4vh,50px);
+    display:flex;align-items:center;gap:8px;padding:3px 8px;background:#c0c0c0;
+    border-top:2px solid #fff;box-shadow:0 -2px 0 #808080;font-size:clamp(11px,.8vw,13px);z-index:30}
+  .taskbar .start{display:flex;align-items:center;gap:6px;padding:4px 12px 4px 8px;background:#c0c0c0;
+    border:1px solid #000;box-shadow:inset 1px 1px 0 #fff,inset -1px -1px 0 #808080;font-weight:800}
+  .taskbar .start .flag{width:16px;height:16px;background:conic-gradient(#e33 #e33 25%,#3a3 0 50%,#36c 0 75%,#ec3 0)}
+  .taskbar .sep{width:2px;height:60%;background:#808080;box-shadow:1px 0 0 #fff}
+  .taskbar .tab{padding:4px 12px;background:#d8d8d8;border:1px solid #888;
+    box-shadow:inset 1px 1px 0 #fff;font-weight:600;max-width:44vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .taskbar .clock{margin-left:auto;padding:4px 10px;border:1px solid #808080;box-shadow:inset 1px 1px 0 #dcdcdc;
+    font-variant-numeric:tabular-nums;background:#c0c0c0;white-space:nowrap}
+
+  /* ===== 结算层 ===== */
+  .overlay{position:fixed;inset:0;z-index:60;display:none;place-items:center;padding:clamp(10px,2vw,28px);
+    background:radial-gradient(900px 600px at 50% 30%,rgba(14,38,58,.92),rgba(3,9,14,.96))}
+  .overlay.show{display:grid}
+  .panel{width:min(940px,94vw);max-height:92vh;overflow:auto;background:#fbf9f1;
+    border:2px solid #0a0a0a;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+  .panel .pbar{display:flex;align-items:center;gap:8px;padding:6px 10px;
+    background:linear-gradient(90deg,#000080,#1084d0);color:#fff;font-weight:700;
+    font-size:clamp(11px,.85vw,14px);letter-spacing:.5px}
+  .panel .inner{padding:clamp(16px,2.4vw,34px)}
+  .panel h2{margin:0 0 6px;font-family:"宋体",SimSun,serif;font-weight:700;
+    font-size:clamp(19px,1.7vw,28px);color:#0b3b6b;line-height:1.45}
+  .panel .sub{font-size:clamp(11px,.85vw,14px);color:#6b7a88;margin-bottom:clamp(14px,2vh,22px)}
+  .grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1vw,14px)}
+  .stat{border:1px solid #cfd9e3;background:#fff;padding:clamp(10px,1.2vw,16px);text-align:center}
+  .stat .k{font-size:clamp(10px,.78vw,13px);color:#6b7a88;letter-spacing:1px}
+  .stat .n{margin-top:6px;font-size:clamp(28px,3.1vw,52px);font-weight:900;color:#0b3b6b;
+    font-variant-numeric:tabular-nums;line-height:1.1}
+  .stat.hot{border-color:#c99a3c;background:#fffaf0}
+  .stat.hot .n{color:#b57815}
+  .concl{margin-top:clamp(14px,2vh,22px);padding:clamp(12px,1.4vw,18px);
+    background:#eef4fa;border:1px solid #cfdbe8}
+  .concl .t{font-size:clamp(12px,.92vw,15px);font-weight:800;color:#0b4a8f;letter-spacing:1px}
+  .concl p{margin:6px 0 0;font-family:"宋体",SimSun,serif;line-height:1.95;
+    font-size:clamp(14px,1.12vw,20px);color:#22303c}
+  .panel .acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:clamp(14px,2vh,22px)}
+
+  /* ===== 提示 ===== */
+  .toast{position:fixed;left:50%;bottom:clamp(58px,7vh,76px);transform:translate(-50%,14px);
+    background:#0b2a44;color:#eaf3fb;padding:8px 16px;font-size:clamp(12px,.9vw,15px);
+    border:1px solid #2f6f9e;border-radius:2px;opacity:0;pointer-events:none;transition:.22s;z-index:80;white-space:nowrap}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .boardnav{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
+  .boardnav li{display:flex;align-items:center;gap:5px;padding:1px 0;
+    font-size:clamp(10px,.76vw,12px);color:#63798d;white-space:nowrap}
+  .boardnav li i{width:4px;height:4px;background:#c3d2df;flex:none}
+  .boardnav li.on{color:#0b4a8f;font-weight:700}
+  .boardnav li.on i{background:#e8a33d}
+  .kbd{font-size:clamp(9px,.7vw,11px);color:#7d8d9c;line-height:1.7}
+  .kbd b{display:inline-block;border:1px solid #c3d2df;background:#fff;padding:0 3px;
+    margin-right:2px;color:#3d4b58;font-weight:600;font-size:.96em}
+
+  @media (max-width:900px){
+    .layout{--railw:0px}
+    .rail{display:none}
+  }
+</style>
+</head>
+<body>
+
+<div class="desktop">
+  <div class="window">
+    <div class="titlebar">
+      <div class="ico"></div>
+      <div class="t">天涯社区 - 天涯杂谈 - 【新帖】千禧年BBS接龙 - Microsoft Internet Explorer</div>
+      <div class="grow"></div>
+      <div class="tbtn" title="最小化">_</div>
+      <div class="tbtn" title="最大化">□</div>
+      <div class="tbtn" title="关闭">×</div>
+    </div>
+
+    <div class="menubar">
+      <span>文件(F)</span><span>编辑(E)</span><span>查看(V)</span><span>收藏(A)</span><span>工具(T)</span><span>帮助(H)</span>
+    </div>
+
+    <div class="addr">
+      <span class="label">地址(D)</span>
+      <div class="field">http://www.tianya.cn/bbs/tianya/ 原创文学 · 主题帖</div>
+      <div class="go">→</div>
+    </div>
+
+    <div class="layout">
+      <div class="main" id="main">
+        <div class="crumb">
+          <span>您的位置：</span><b>天涯社区</b><span>&gt;</span><b>论坛</b><span>&gt;</span><b>天涯杂谈</b>
+          <span style="margin-left:auto">在线 39,827 人 · 今日发帖 2,314</span>
+        </div>
+
+        <div class="thread-head">
+          <h1 id="threadTitle">【新帖】深夜，宿舍电脑自动弹出一封未署名邮件</h1>
+          <div class="meta">
+            <span>楼主：<span class="k" id="opName">冲浪小鱼</span></span>
+            <span>发表于 23:47</span>
+            <span class="stamp">千禧年接龙现场</span>
+            <span style="margin-left:auto">点击 <span class="k" id="mClicks">0</span> · 回复 <span class="k" id="mReplies">0</span></span>
+          </div>
+        </div>
+
+        <div class="floors" id="floors">
+          <div class="empty" id="empty">
+            <span class="big">本帖还没有回复</span>
+            请第一位同学上台，在下方输入框里写下 1 楼：人物、场景和一个异常事件。
+          </div>
+        </div>
+      </div>
+
+      <aside class="rail">
+        <div class="card">
+          <h3>本帖数据</h3>
+          <div class="body">
+            <div class="kv"><span class="k">点击量</span><span class="v" id="rClicks">0</span></div>
+            <div class="kv"><span class="k">跟帖楼层</span><span class="v" id="rFloors">0</span></div>
+            <div class="kv"><span class="k">转发量</span><span class="v amber" id="rForwards">0</span></div>
+            <div class="kv"><span class="k">被转载版面</span><span class="v" id="rBoards">0</span></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>接龙进度</h3>
+          <div class="body">
+            <div class="kv"><span class="k">当前楼层</span><span class="v" id="rStep">1 / 4</span></div>
+            <div class="railnote" id="rRole">1 楼 · 楼主开帖：给出人物、场景和一个异常事件</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>论坛版块</h3>
+          <div class="body">
+            <ul class="boardnav">
+              <li class="on"><i></i>天涯杂谈</li>
+              <li><i></i>情感天地</li>
+              <li><i></i>舞文弄墨</li>
+              <li><i></i>莲蓬鬼话</li>
+              <li><i></i>休闲灌水</li>
+              <li><i></i>开心乐园</li>
+            </ul>
+          </div>
+        </div>
+
+        <button class="railbtn" id="btnSettle">结算本帖 · 公布数据</button>
+        <div class="railrow">
+          <button class="railbtn ghost" id="btnWater">灌水（G）</button>
+          <button class="railbtn ghost" id="btnReset">重开（R）</button>
+        </div>
+
+        <div class="kbd">
+          <b>Ctrl</b>+<b>Enter</b> 发帖　<b>S</b> 结算　<b>Esc</b> 关闭
+        </div>
+      </aside>
+    </div>
+
+    <div class="dock">
+      <div class="left">
+        <div class="who">
+          <span class="role" id="dockRole">1 楼 · 楼主开帖</span>
+          <span id="dockName">冲浪小鱼</span>
+          <span class="hint" id="dockHint">给出人物、场景和一个异常事件，留下悬念</span>
+          <span class="dots" id="dots"></span>
+        </div>
+        <textarea id="input" placeholder="在这里续写……写完后按 Ctrl + Enter 发帖"></textarea>
+      </div>
+      <div class="right">
+        <button class="btn primary" id="btnPost">发表回复</button>
+        <button class="btn" id="btnExample">填个示例</button>
+        <button class="btn" id="btnWater2">灌水</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="taskbar">
+  <div class="start"><span class="flag"></span>开始</div>
+  <div class="sep"></div>
+  <div class="tab">天涯社区 - 天涯杂谈</div>
+  <div class="tab">接龙现场 · 第 4 组</div>
+  <div class="clock" id="clock">23:47</div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="panel">
+    <div class="pbar"><span>■</span><span>天涯社区 · 本帖数据结算</span></div>
+    <div class="inner">
+      <h2 id="ovTitle">【热帖】深夜，宿舍电脑自动弹出一封未署名邮件</h2>
+      <div class="sub" id="ovSub">楼主：冲浪小鱼 · 本帖已被推荐至天涯杂谈首页</div>
+
+      <div class="grid4">
+        <div class="stat"><div class="k">点击量</div><div class="n" id="ovClicks">0</div></div>
+        <div class="stat"><div class="k">跟帖楼层</div><div class="n" id="ovFloors">0</div></div>
+        <div class="stat hot"><div class="k">转发量</div><div class="n" id="ovForwards">0</div></div>
+        <div class="stat"><div class="k">被转载版面</div><div class="n" id="ovBoards">0</div></div>
+      </div>
+
+      <div class="concl">
+        <div class="t">回扣课堂知识点</div>
+        <p>楼主发帖 → 网友跟帖补设定 → 跨版转帖传播，这就是网络文学最早的生产方式。1998 年《第一次的亲密接触》正是这样在 BBS 上连载走红，读者一边追更、一边催更，最后才走向实体出版和影视改编。</p>
+      </div>
+
+      <div class="acts">
+        <button class="btn" id="btnBack">回到帖子继续灌水</button>
+        <button class="btn primary" id="btnRestart">重新开一帖</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- 千禧年语料 ---------- */
+  var NAMES = ["蓝色忧郁","网事如风","夏夜晚风","老猫烧须","碧海潮生","冬瓜茶",
+               "深夜写手","键盘侠客","南墙以南","一只旱獭","晚风信使","梧桐树下"];
+  var WATER = ["沙发！","楼上好会写，催更！","顶一个，等更新","这设定我给满分",
+               "楼主快更！","路过，留个名","半夜看这个有点发怵","转到我们系版去了",
+               "我也想上BBS写小说","版主给加个精吧","这段我能背下来了","蹲下一楼"];
+
+  var ROLES = [
+    { floor:"1 楼", tag:"楼主 · 开帖", name:"冲浪小鱼",
+      hint:"给出人物、场景和一个异常事件，留下悬念",
+      ph:"例如：凌晨一点，熄灯后的宿舍只剩屏幕的光，电脑忽然自己亮了……",
+      ex:"凌晨一点，熄灯后的宿舍只剩屏幕的光。我随手碰了下鼠标，电脑忽然自己亮起来，弹出一封邮件——发件人一栏是空的，附件是一个用我名字命名的压缩包。" },
+    { floor:"2 楼", tag:"网友 · 补设定", name:"蓝色忧郁",
+      hint:"补充世界观、人物身份或一个“金手指”设定",
+      ph:"例如：这封邮件其实是十年前失踪的学姐发来的……",
+      ex:"别急着点开。论坛老人都知道，这种邮件的发件人是十年前的学姐，她当年也是在这台机器上熬到凌晨。每收一封，现实里就会有一段记忆被改写。" },
+    { floor:"3 楼", tag:"网友 · 续后续", name:"网事如风",
+      hint:"接上设定，写下一段剧情走向或冲突",
+      ph:"例如：他点开了附件，屏幕上开始自动打字……",
+      ex:"他还是点开了。压缩包里只有一张照片：同样的宿舍、同样的姿势，只是屏幕前坐着的人是他自己，而拍摄时间写着明天的 23:47。" },
+    { floor:"4 楼", tag:"网友 · 再续后续", name:"夏夜晚风",
+      hint:"把故事推向高潮或反转，收束成一个爆款热帖",
+      ph:"例如：第二天夜里，他真的坐在了屏幕前……",
+      ex:"第二天夜里，他真的坐在了那台机器前。23:47，屏幕亮起，弹出一封新邮件——收件人是明天的他，正文只有六个字：“别回头看窗外。”" }
+  ];
+
+  var state = null;
+  var seqMin = 0;
+  var liveTimer = null;
+
+  var el = {};
+  function $(id){ return document.getElementById(id); }
+
+  function rnd(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
+  function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+  function fmt(n){ return Number(n).toLocaleString("en-US"); }
+
+  /* ---------- 初始化 ---------- */
+  function reset(){
+    state = { floors:[], step:0, clicks:0, forwards:0, settled:false,
+              title: "【新帖】深夜，宿舍电脑自动弹出一封未署名邮件",
+              opName:"冲浪小鱼" };
+    seqMin = 23*60 + 47;
+    $("threadTitle").textContent = state.title;
+    $("opName").textContent = state.opName;
+    var ta = $("input");
+    ta.value = "";
+    ta.disabled = false;
+    setRoleUI();
+    render();
+    pushStats();
+    hideOverlay();
+    $("input").focus();
+  }
+
+  function nextTime(){
+    seqMin += rnd(3,7);
+    if(seqMin >= 24*60) seqMin = seqMin - 24*60;
+    var h = Math.floor(seqMin/60), m = seqMin%60;
+    return (h<10?"0"+h:h) + ":" + (m<10?"0"+m:m);
+  }
+
+  /* ---------- 界面更新 ---------- */
+  function setRoleUI(){
+    var step = state.step;
+    var ta = $("input");
+    var dots = $("dots");
+    dots.innerHTML = "";
+    for(var i=0;i<4;i++){
+      var d = document.createElement("i");
+      if(i < step) d.className = "done";
+      else if(i === step) d.className = "on";
+      dots.appendChild(d);
+    }
+    if(step >= 4){
+      $("dockRole").textContent = "4 楼已满";
+      $("dockName").textContent = "——";
+      $("dockHint").textContent = "四楼都写完了，点“结算本帖”公布点击量与转发量";
+      ta.placeholder = "四楼已写完：可以直接点“结算本帖”，或继续灌水跟帖。";
+      ta.disabled = false;
+      $("rStep").textContent = "4 / 4";
+      $("rRole").textContent = "四楼完成，准备公布本帖数据";
+    }else{
+      var r = ROLES[step];
+      $("dockRole").textContent = r.floor + " · " + r.tag;
+      $("dockName").textContent = r.name;
+      $("dockHint").textContent = r.hint;
+      $("rStep").textContent = (step+1) + " / 4";
+      $("rRole").textContent = r.floor + " · " + r.tag + "：" + r.hint;
+      ta.placeholder = r.ph;
+    }
+  }
+
+  function render(){
+    var wrap = $("floors");
+    wrap.innerHTML = "";
+
+    if(state.floors.length === 0){
+      var e = document.createElement("div");
+      e.className = "empty";
+      var b = document.createElement("span");
+      b.className = "big";
+      b.textContent = "本帖还没有回复";
+      e.appendChild(b);
+      e.appendChild(document.createTextNode("请第一位同学上台，在下方输入框里写下 1 楼：人物、场景和一个异常事件。"));
+      wrap.appendChild(e);
+      return;
+    }
+
+    state.floors.forEach(function(f){
+      var row = document.createElement("div");
+      row.className = "floor" + (f.kind === "water" ? " water" : "");
+
+      var av = document.createElement("div");
+      av.className = "avatar";
+      av.textContent = f.name.slice(0,1);
+      row.appendChild(av);
+
+      var box = document.createElement("div");
+      box.style.minWidth = "0";
+
+      var head = document.createElement("div");
+      head.className = "head";
+
+      var nm = document.createElement("span");
+      nm.className = "name";
+      nm.textContent = f.name;
+      head.appendChild(nm);
+
+      if(f.kind === "main"){
+        var bd = document.createElement("span");
+        bd.className = "badge";
+        bd.textContent = f.tag;
+        head.appendChild(bd);
+      }else{
+        var wb = document.createElement("span");
+        wb.className = "floornum";
+        wb.textContent = "灌水";
+        head.appendChild(wb);
+      }
+
+      var fn = document.createElement("span");
+      fn.className = "floornum";
+      fn.textContent = f.floor;
+      head.appendChild(fn);
+
+      var tm = document.createElement("span");
+      tm.className = "time";
+      tm.textContent = f.time;
+      head.appendChild(tm);
+
+      box.appendChild(head);
+
+      var tx = document.createElement("div");
+      tx.className = "text";
+      tx.textContent = f.text;
+      box.appendChild(tx);
+
+      row.appendChild(box);
+      wrap.appendChild(row);
+    });
+  }
+
+  function pushStats(){
+    var mainCount = state.floors.filter(function(f){return f.kind==="main";}).length;
+    var boards = mainCount === 0 ? 0 : 3 + Math.min(6, Math.max(0, mainCount - 1) + Math.floor(state.forwards/120));
+    $("rClicks").textContent = fmt(state.clicks);
+    $("rFloors").textContent = fmt(state.floors.length);
+    $("rForwards").textContent = fmt(state.forwards);
+    $("rBoards").textContent = boards + " 个";
+    $("mClicks").textContent = fmt(state.clicks);
+    $("mReplies").textContent = fmt(state.floors.length);
+  }
+
+  function scrollBottom(){
+    var m = $("main");
+    m.scrollTop = m.scrollHeight;
+  }
+
+  var toastTimer = null;
+  function toast(msg){
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 1700);
+  }
+
+  /* ---------- 发帖 ---------- */
+  function postMain(){
+    if(state.step >= 4){
+      toast("四楼已经写完了，点“结算本帖”公布数据吧");
+      return;
+    }
+    var ta = $("input");
+    var text = ta.value.trim();
+    if(!text){
+      toast("先写两句话，再点发表回复");
+      ta.focus();
+      return;
+    }
+    var r = ROLES[state.step];
+    state.floors.push({
+      kind:"main", floor:r.floor, tag:r.tag, name:r.name,
+      time:nextTime(), text:text
+    });
+    state.step++;
+    state.clicks += rnd(140, 460);
+    state.forwards += rnd(6, 38);
+    ta.value = "";
+    render();
+    setRoleUI();
+    pushStats();
+    scrollBottom();
+    toast("已发表到 " + r.floor);
+
+    if(state.step >= 4){
+      setTimeout(function(){ toast("四楼完成，按 S 或点右侧按钮结算"); }, 900);
+    }
+    ta.focus();
+  }
+
+  function postWater(){
+    if(state.settled) return;
+    state.floors.push({
+      kind:"water", floor:"跟帖", name:pick(NAMES),
+      time:nextTime(), text:pick(WATER)
+    });
+    state.clicks += rnd(40, 140);
+    if(Math.random() < 0.55) state.forwards += rnd(2, 9);
+    render();
+    pushStats();
+    scrollBottom();
+  }
+
+  /* ---------- 结算 ---------- */
+  function countUp(node, to, ms){
+    var start = performance.now();
+    function tick(t){
+      var p = Math.min(1, (t - start) / ms);
+      var eased = 1 - Math.pow(1 - p, 3);
+      node.textContent = fmt(Math.round(to * eased));
+      if(p < 1) requestAnimationFrame(tick);
+      else node.textContent = fmt(to);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  function settle(){
+    if(state.floors.length === 0){
+      toast("还没有帖子，先让 1 楼开个帖");
+      return;
+    }
+    state.settled = true;
+    var mainCount = state.floors.filter(function(f){return f.kind==="main";}).length;
+    var boards = 3 + Math.min(6, Math.max(0, mainCount - 1) + Math.floor(state.forwards/120));
+    var clicks = state.clicks + rnd(600, 2400);
+    state.clicks = clicks;
+
+    $("ovTitle").textContent = "【热帖】" + state.title.replace("【新帖】","");
+    $("ovSub").textContent = "楼主：" + state.opName + " · 本帖已被推荐至天涯杂谈首页 · 版主已加精";
+
+    $("overlay").classList.add("show");
+    countUp($("ovClicks"), clicks, 1100);
+    countUp($("ovFloors"), state.floors.length, 900);
+    countUp($("ovForwards"), state.forwards, 1000);
+    countUp($("ovBoards"), boards, 800);
+    pushStats();
+  }
+
+  function hideOverlay(){
+    $("overlay").classList.remove("show");
+  }
+
+  /* ---------- 事件绑定 ---------- */
+  function bind(){
+    $("btnPost").addEventListener("click", postMain);
+    $("btnWater").addEventListener("click", postWater);
+    $("btnWater2").addEventListener("click", postWater);
+    $("btnSettle").addEventListener("click", settle);
+    $("btnBack").addEventListener("click", hideOverlay);
+    $("btnRestart").addEventListener("click", function(){
+      hideOverlay();
+      reset();
+      toast("新的一帖，从 1 楼开始");
+    });
+    $("btnReset").addEventListener("click", function(){
+      if(window.confirm("确定清空本帖，重新开一帖？")) { reset(); toast("已重置"); }
+    });
+    $("btnExample").addEventListener("click", function(){
+      if(state.step >= 4){ toast("四楼已满，先结算吧"); return; }
+      var ta = $("input");
+      ta.value = ROLES[state.step].ex;
+      ta.focus();
+    });
+
+    $("input").addEventListener("keydown", function(ev){
+      if((ev.ctrlKey || ev.metaKey) && ev.key === "Enter"){
+        ev.preventDefault();
+        postMain();
+      }
+    });
+
+    $("threadTitle").addEventListener("dblclick", function(){
+      var v = window.prompt("修改帖子标题", state.title);
+      if(v && v.trim()){
+        state.title = v.trim();
+        $("threadTitle").textContent = state.title;
+        toast("标题已更新");
+      }
+    });
+
+    document.addEventListener("keydown", function(ev){
+      var tag = (ev.target && ev.target.tagName) ? ev.target.tagName.toLowerCase() : "";
+      var typing = tag === "textarea" || tag === "input";
+      if(ev.key === "Escape"){ hideOverlay(); return; }
+      if(typing) return;
+      if(ev.key === "g" || ev.key === "G"){ postWater(); }
+      if(ev.key === "s" || ev.key === "S"){ settle(); }
+      if(ev.key === "r" || ev.key === "R"){
+        if(window.confirm("确定清空本帖，重新开一帖？")) { reset(); }
+      }
+    });
+  }
+
+  /* ---------- 时钟 ---------- */
+  function tickClock(){
+    var d = new Date();
+    var h = d.getHours(), m = d.getMinutes();
+    $("clock").textContent = (h<10?"0"+h:h) + ":" + (m<10?"0"+m:m);
+  }
+
+  /* ---------- 启动 ---------- */
+  el = {};
+  bind();
+  reset();
+  tickClock();
+  setInterval(tickClock, 20000);
+
+  liveTimer = setInterval(function(){
+    if(state.settled) return;
+    state.clicks += rnd(1, 9);
+    pushStats();
+  }, 1500);
+})();
+</script>
+</body>
+</html>
